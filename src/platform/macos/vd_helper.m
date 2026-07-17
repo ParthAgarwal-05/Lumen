@@ -215,7 +215,7 @@ int main(int argc, const char *argv[]) {
       return 1;
     }
 
-    // Build mode list with native + half-resolution mode.
+   // Build mode list with native + half-resolution mode.
     // With hiDPI=1, macOS selects the native mode as the retina backing store
     // and the half-res mode as the logical resolution (2x scaling).
     // Without this, macOS only gives us half the requested pixel resolution.
@@ -286,40 +286,40 @@ int main(int argc, const char *argv[]) {
       forceExtendMode(resultID);
     }
 
-    // Step 3: Switch to native resolution (1x scale) mode.
-    // The display starts as retina 2x (logical=half, pixel=full).
-    // For streaming, we want native 1x (logical=full, pixel=full) to avoid
-    // compositor overhead that causes latency and FPS drops.
-    {
-      NSDictionary *opts = @{(NSString *)kCGDisplayShowDuplicateLowResolutionModes: @YES};
-      CFArrayRef allModes = CGDisplayCopyAllDisplayModes(resultID, (CFDictionaryRef)opts);
-      if (allModes) {
-        CGDisplayModeRef nativeMode = NULL;
-        CFIndex modeCount = CFArrayGetCount(allModes);
-        for (CFIndex i = 0; i < modeCount; i++) {
-          CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex(allModes, i);
-          size_t lw = CGDisplayModeGetWidth(m);
-          size_t lh = CGDisplayModeGetHeight(m);
-          size_t pw = CGDisplayModeGetPixelWidth(m);
-          size_t ph = CGDisplayModeGetPixelHeight(m);
-          // Find the 1x native mode matching our requested resolution
-          if ((int)lw == width && (int)lh == height && pw == lw && ph == lh) {
-            nativeMode = m;
-            break;
-          }
-        }
-        if (nativeMode) {
-          CGError modeErr = CGDisplaySetDisplayMode(resultID, nativeMode, NULL);
-          fprintf(stderr, "[vd_helper] Switched to native %dx%d (1x scale): %d\n", width, height, modeErr);
-        } else {
-          fprintf(stderr, "[vd_helper] Native %dx%d mode not found, staying at retina 2x\n", width, height);
-        }
-        CFRelease(allModes);
-      }
-    }
+    // // Step 3: Switch to native resolution (1x scale) mode.
+    // // The display starts as retina 2x (logical=half, pixel=full).
+    // // For streaming, we want native 1x (logical=full, pixel=full) to avoid
+    // // compositor overhead that causes latency and FPS drops.
+    // {
+    //   NSDictionary *opts = @{(NSString *)kCGDisplayShowDuplicateLowResolutionModes: @YES};
+    //   CFArrayRef allModes = CGDisplayCopyAllDisplayModes(resultID, (CFDictionaryRef)opts);
+    //   if (allModes) {
+    //     CGDisplayModeRef nativeMode = NULL;
+    //     CFIndex modeCount = CFArrayGetCount(allModes);
+    //     for (CFIndex i = 0; i < modeCount; i++) {
+    //       CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex(allModes, i);
+    //       size_t lw = CGDisplayModeGetWidth(m);
+    //       size_t lh = CGDisplayModeGetHeight(m);
+    //       size_t pw = CGDisplayModeGetPixelWidth(m);
+    //       size_t ph = CGDisplayModeGetPixelHeight(m);
+    //       // Find the 1x native mode matching our requested resolution
+    //       if ((int)lw == width && (int)lh == height && pw == lw && ph == lh) {
+    //         nativeMode = m;
+    //         break;
+    //       }
+    //     }
+    //     if (nativeMode) {
+    //       CGError modeErr = CGDisplaySetDisplayMode(resultID, nativeMode, NULL);
+    //       fprintf(stderr, "[vd_helper] Switched to native %dx%d (1x scale): %d\n", width, height, modeErr);
+    //     } else {
+    //       fprintf(stderr, "[vd_helper] Native %dx%d mode not found, staying at retina 2x\n", width, height);
+    //     }
+    //     CFRelease(allModes);
+    //   }
+    // }
 
-    // Wait for mode switch to take effect
-    usleep(500000); // 500ms
+    // // Wait for mode switch to take effect
+    // usleep(500000); // 500ms
 
     // Step 3: If still not visible, try again after a longer wait
     uint32_t count = 0;
