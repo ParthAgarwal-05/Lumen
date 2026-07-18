@@ -18,6 +18,8 @@
 #import <CoreGraphics/CoreGraphics.h>
 #include <signal.h>
 #include <unistd.h>
+#include <sys/file.h>
+#include <fcntl.h>
 
 // Private CGVirtualDisplay API interface declarations (macOS 14+)
 @interface CGVirtualDisplayMode : NSObject
@@ -190,7 +192,30 @@ int main(int argc, const char *argv[]) {
     desc.name = @"Sunshine Virtual Display";
     desc.vendorID = 0xF0F0;
     desc.productID = 0x5678;
-    desc.serialNum = arc4random();
+    // Find an available display slot using OS-level file locking
+    int allocatedSlot = 1;
+    int lock_fd = -1;
+    char lock_path[64];
+
+    // Try up to 10 simultaneous virtual displays
+    for (int i = 1; i <= 10; i++) {
+        snprintf(lock_path, sizeof(lock_path), "/tmp/lumen_vd_slot_%d.lock", i);
+        lock_fd = open(lock_path, O_CREAT | O_RDWR, 0666);
+        
+        if (lock_fd >= 0) {
+            // Attempt to acquire an Exclusive, Non-Blocking lock
+            if (flock(lock_fd, LOCK_EX | LOCK_NB) == 0) {
+                allocatedSlot = i;
+                break; // Successfully claimed this slot, exit the loop
+            }
+            // Slot is currently in use, close and check the next one
+            close(lock_fd); 
+        }
+    }
+
+    // Assign the stable serial number based on the locked slot
+    desc.serialNum = 90000 + allocatedSlot;
+    fprintf(stderr, "[vd_helper] Claimed display slot %d (Serial: %u)\n", allocatedSlot, desc.serialNum);
     desc.maxPixelsWide = (unsigned int)width;
     desc.maxPixelsHigh = (unsigned int)height;
     // Fixed 27" monitor physical size — do NOT scale linearly with resolution.
